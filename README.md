@@ -10,6 +10,9 @@ A serverless text-to-speech application built with AWS services and Terraform.
 - **Storage**: S3 bucket for audio files
 - **Infrastructure**: Terraform for IaC
 
+## Architecture Diagram
+![Architecture Diagram](./architecture_diagram/Capstone%20Project%20Mimi-Page-1.drawio.png)
+
 ## Features
 
 - Convert text to speech using AWS Polly
