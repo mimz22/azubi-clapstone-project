@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text-to-Speech Converter</title>
+<link rel="icon" href="data:,">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+
+    body {
+
+      background: #f8fafc;
+
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+    }
+
+    .container {
+
+      max-width: 700px;
+
+      margin-top: 60px;
+
+    }
+
+    .card {
+
+      border-radius: 16px;
+
+      box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+
+      border: none;
+
+    }
+
+    .card-header {
+
+      background: linear-gradient(90deg, #2563eb, #1e40af);
+
+      color: white;
+
+      font-size: 1.25rem;
+
+      font-weight: 500;
+
+      border-radius: 16px 16px 0 0;
+
+      text-align: center;
+
+      padding: 1rem;
+
+    }
+
+    textarea {
+
+      resize: none;
+
+    }
+
+    .btn-primary {
+
+      background: #2563eb;
+
+      border: none;
+
+      transition: all 0.3s ease;
+
+    }
+
+    .btn-primary:hover {
+
+      background: #1e40af;
+
+    }
+
+    .result-box {
+
+      margin-top: 20px;
+
+      text-align: center;
+
+    }
+
+    .result-box a {
+
+      display: inline-block;
+
+      margin-top: 10px;
+
+      text-decoration: none;
+
+      font-weight: 500;
+
+    }
+
+    .spinner-border {
+
+      width: 1rem;
+
+      height: 1rem;
+
+    }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="card">
+<div class="card-header">Text-To-Speech Application</div>
+<div class="card-body">
+<form id="ttsForm">
+<div class="mb-3">
+<label for="text" class="form-label">Enter Text</label>
+<textarea id="text" class="form-control" rows="5" placeholder="Type something to convert..." required></textarea>
+</div>
+<div class="mb-3">
+<label for="voice" class="form-label">Choose Voice</label>
+<select id="voice" class="form-select">
+<option value="Joanna">Joanna (Female)</option>
+<option value="Matthew">Matthew (Male)</option>
+<option value="Ivy">Ivy (Female)</option>
+<option value="Justin">Justin (Male)</option>
+</select>
+</div>
+<button type="submit" class="btn btn-primary w-100">Convert to Speech</button>
+</form>
+<div id="result" class="result-box"></div>
+</div>
+</div>
+</div>
+ 
+  <script>
+
+    const form = document.getElementById("ttsForm");
+
+    const resultBox = document.getElementById("result");
+ 
+    form.addEventListener("submit", async (e) => {
+
+      e.preventDefault();
+
+      resultBox.innerHTML = `<div class="text-muted"><span class="spinner-border spinner-border-sm me-2"></span>Processing request...</div>`;
+ 
+      const text = document.getElementById("text").value.trim();
+
+      const voice = document.getElementById("voice").value;
+ 
+      try {
+        const apiUrl = "https://cyak7wc3jf.execute-api.us-east-1.amazonaws.com/prod/synthesize";
+
+        const response = await fetch(apiUrl, {
+
+          method: "POST",
+
+          headers: { "Content-Type": "application/json" },
+
+          body: JSON.stringify({ text, voice })
+
+        });
+ 
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({ error: `HTTP $${response.status}` }));
+          throw new Error(errorData.error || `HTTP $${response.status}`);
+        }
+
+        const data = await response.json();
+ 
+        if (data.s3_presigned_url) {
+
+          resultBox.innerHTML = '<div class="alert alert-success">Speech generated successfully!</div><audio controls class="mt-2 w-100"><source type="audio/mpeg">Your browser does not support the audio element.</audio><div><a target="_blank" class="btn btn-outline-primary mt-3">Download MP3</a></div>';
+          
+          const audio = resultBox.querySelector('audio source');
+          const link = resultBox.querySelector('a');
+          audio.src = data.s3_presigned_url;
+          link.href = data.s3_presigned_url;
+
+        } else {
+
+          resultBox.innerHTML = `<div class="alert alert-danger">Error: No audio URL received</div>`;
+
+        }
+
+      } catch (err) {
+
+        resultBox.innerHTML = '<div class="alert alert-danger">Error: ' + err.message + '</div>';
+
+      }
+
+    });
+</script>
+</body>
+</html>
+
+ 
